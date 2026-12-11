@@ -112,7 +112,7 @@ More in [`docs/HARNESS.md`](docs/HARNESS.md#known-limitations).
 
 ## Team
 
-Anmol Srivastava, Anshul Joshi, Pratyush Sharma, Nandish Chokshi, Pradyumn Sharma, Rohan Jain. Mentors: Parisa Rabbani and Vira Kasprova.
+Anmol Srivastava, Anshul Joshi, Pratyush Sharma, Nandish Chokshi, Pradyumn Sharma, Rohan Jain.
 
 ## Data and licenses
 
