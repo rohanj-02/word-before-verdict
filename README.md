@@ -97,10 +97,6 @@ docs/                      harness reference, running on a GPU
 tests/                     pytest suite
 ```
 
-## Cost
-
-Loading and browsing the stored runs is free. Re-running the experiments costs money: the reviewer and cross-family runs were about $5 on OpenRouter, and the Claude runs about $6 to $14 each (the app's estimates are upper bounds). [`results/README.md`](results/README.md) lists every run with its label (J1 to J7, R1 to R10, S1 to S5) and folder.
-
 ## Limitations
 
 - Cues are injected and balanced, so the accuracy cost of a bias is small by design. Real-world cues may correlate with answer quality.
