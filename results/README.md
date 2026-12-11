@@ -14,9 +14,9 @@ To browse them with their prompts and replies, start the app (`./run.sh`) and cl
 
 A few folders hold only `run.json`, `metrics.json` and `evals.jsonl.gz`, without call logs (for example J3). Their verdicts and scores are complete; only the raw prompt and reply text is missing.
 
-## Runs used in the paper
+## Main runs
 
-Labels match the paper's tables and Appendix B. J = one judge on its own (the judge also plays the same-model meta-agent), R = a reviewer checking a judge's saved verdicts, S = a model judging alone as a control.
+Labels: J = one judge on its own (the judge also plays the same-model meta-agent), R = a reviewer checking a judge's saved verdicts, S = a model judging alone as a control.
 
 ### Judge panel (RQ1, RQ2, same-model meta-agent)
 
@@ -64,7 +64,7 @@ Opus 5.5 was not run alone.
 
 ## Other runs
 
-Pilots, demos and design experiments from before the final design. They are kept for the record and are not used in the paper:
+Pilots, demos and design experiments from before the final design. They are kept for the record and are not part of the main analysis:
 
 - `anmol-srivastava/20261105-*`: first pilots on Gemini and Gemma (Gemini API) and the mock judge
 - `anmol-srivastava/20261112-2051-claude-haiku-5-5-8b9b82fa`: first Haiku run, LLMBar and MT-Bench

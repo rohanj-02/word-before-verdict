@@ -4,13 +4,11 @@
 
 LLM judges pick the better of two answers, and they get swayed by things that shouldn't matter: which answer comes first, a "Written in 2025" label, a "domain expert" tag. We asked whether it helps to **tell a judge about its own measured bias**, and whether that note works better given to the judge itself or to a **second model that reviews the verdict** (a meta-agent).
 
-This repo holds everything behind the paper: the test harness, every run's prompts, replies and scores, and the script that rebuilds every number, table and figure in the paper.
+This repo holds the test harness and every run we made, with its exact prompts, replies and scores.
 
 | You want to... | Go to |
 |---|---|
-| Read the paper | [`Final_Paper_ACL_LaTeX/main.pdf`](Final_Paper_ACL_LaTeX/main.pdf) |
 | See the findings in one screen | [Findings](#findings) below |
-| Rebuild the paper's numbers and figures | [`Final_Paper_ACL_LaTeX/README.md`](Final_Paper_ACL_LaTeX/README.md) |
 | Look up which run is which | [`results/README.md`](results/README.md) |
 | Run the harness yourself | [Quick start](#quick-start) |
 | Full harness reference (presets, metrics, every option) | [`docs/HARNESS.md`](docs/HARNESS.md) |
@@ -87,12 +85,11 @@ judgebias/                 the harness
   metrics.py               metrics, bootstrap CIs, AUROC, ECE
   parsing.py               strict verdict / confidence / logprob parsing
   providers/               Anthropic, OpenAI (+ compatible servers), Gemini, mock
-  config.py                run presets, including every run in the paper
+  config.py                run presets, including every run in results/
   store.py, archive.py     local SQLite cache; runs mirrored as files in results/
   web/                     FastAPI app and UI
   cli.py                   command line
 results/<author>/<run>/    every shared run: config, metrics, verdicts, exact prompts and replies
-Final_Paper_ACL_LaTeX/     the paper, its data snapshot, and build.py
 data/                      bundled and processed benchmarks
 configs/                   example run configs
 scripts/                   data preparation, model checks, serving open models locally
@@ -100,11 +97,9 @@ docs/                      harness reference, running on a GPU
 tests/                     pytest suite
 ```
 
-## Reproducing the paper
+## Cost
 
-Every number, table and figure in the paper comes from `Final_Paper_ACL_LaTeX/build.py`, which reads a snapshot of the runs in `Final_Paper_ACL_LaTeX/data/`. Nothing is typed by hand. See [`Final_Paper_ACL_LaTeX/README.md`](Final_Paper_ACL_LaTeX/README.md) for the steps, and [`results/README.md`](results/README.md) for how each run label in the paper (J1 to J7, R1 to R10, S1 to S5) maps to its results folder.
-
-Re-running the experiments costs money: the reviewer and cross-family runs were about $5 on OpenRouter, and the Claude runs about $6 to $14 each (the app's estimates are upper bounds). Loading and re-scoring the stored runs is free.
+Loading and browsing the stored runs is free. Re-running the experiments costs money: the reviewer and cross-family runs were about $5 on OpenRouter, and the Claude runs about $6 to $14 each (the app's estimates are upper bounds). [`results/README.md`](results/README.md) lists every run with its label (J1 to J7, R1 to R10, S1 to S5) and folder.
 
 ## Limitations
 
@@ -113,11 +108,11 @@ Re-running the experiments costs money: the reviewer and cross-family runs were 
 - Opus 5.5 was never run alone, so its own accuracy is unknown.
 - Claude models expose no temperature or token probabilities, so token-probability results cover the other judges only.
 
-More in the paper's Limitations section and [`docs/HARNESS.md`](docs/HARNESS.md#known-limitations).
+More in [`docs/HARNESS.md`](docs/HARNESS.md#known-limitations).
 
 ## Team
 
-Anmol Srivastava, Anshul Joshi, Pratyush Sharma, Nandish Chokshi, Pradyumn Sharma, Rohan Jain. Mentors: Parisa Rabbani and Vira Kasprova. Individual contributions are listed in the paper's Team Contributions section.
+Anmol Srivastava, Anshul Joshi, Pratyush Sharma, Nandish Chokshi, Pradyumn Sharma, Rohan Jain. Mentors: Parisa Rabbani and Vira Kasprova.
 
 ## Data and licenses
 
