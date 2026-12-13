@@ -40,7 +40,7 @@ This repo holds the test harness and every run we made, with its exact prompts, 
 
 ## Quick start
 
-Needs Python 3.10+ on macOS or Linux.
+Needs Python 3.11+ on macOS or Linux. With [uv](https://docs.astral.sh/uv/) installed, `setup.sh` installs the exact versions in `uv.lock` (`uv sync --locked`); without it, pip uses `requirements.txt`, which is exported from the same lock.
 
 ```bash
 git clone https://github.com/anmolsri150/word-before-verdict.git
@@ -51,7 +51,8 @@ cd word-before-verdict
 
 1. **Free first run:** in the app, New run → **Demo: mock judge** → Start. It uses a fake judge with planted biases, finishes in seconds and fills every table.
 2. **Load our runs:** click **Load shared runs** (or `.venv/bin/python -m judgebias.cli sync`). Every run in `results/` appears in the app with its results, prompts and replies, at no API cost.
-3. **Real models:** add keys under **API keys** in the app, or copy `.env.example` to `.env`. Click **Estimate calls** before starting anything large.
+3. **Check it works, no keys or GPU (about 10 seconds):** `scripts/smoke_test.sh` runs the mock-judge demo and loads one of our committed runs (J3) through the command line, in a scratch copy, so `runs/` and `results/` stay untouched.
+4. **Real models:** add keys under **API keys** in the app, or copy `.env.example` to `.env`. Click **Estimate calls** before starting anything large.
 
 Supported backends: Anthropic, OpenAI, Gemini, OpenRouter, and any OpenAI-compatible server (vLLM, Ollama, llama.cpp). Every call is cached, so resuming or extending a run only pays for new calls.
 
@@ -64,6 +65,24 @@ From the command line:
 .venv/bin/python -m judgebias.cli report RUN_ID --csv out.csv
 .venv/bin/python -m pytest -q                                # tests, no keys or network needed
 ```
+
+Runs you start are saved under `results/<your git name>/` so the team can share them; set `JUDGEBIAS_NO_SYNC=1` to keep a run local.
+
+### Full runs
+
+Each model in the study has a preset with the full design (`judgebias.cli presets`; settings and approximate costs in [`docs/HARNESS.md`](docs/HARNESS.md#rerun-presets-the-full-design-after-run-7)). Run `estimate` first, then `run --preset <id>`. Every call is cached, so `run --resume RUN_ID` finishes an interrupted run without paying twice. Open-weight models on your own GPU: [`docs/RUN_ON_GPU.md`](docs/RUN_ON_GPU.md).
+
+### Repository size
+
+A full clone is about 1 GB, almost all of it call logs (`results/*/*/calls-*.jsonl.gz`). For the code, tests and one example run only:
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/anmolsri150/word-before-verdict.git
+cd word-before-verdict
+git sparse-checkout add judgebias tests configs data scripts docs results/sharma-pradyumn/20261126-0234-google-gemma-4-26b-a4b-it-3ad7d442
+```
+
+Loading every run into the app (**Load shared runs**) builds a local database of about 5 GB.
 
 ## How it works
 
@@ -92,7 +111,8 @@ judgebias/                 the harness
 results/<author>/<run>/    every shared run: config, metrics, verdicts, exact prompts and replies
 data/                      bundled and processed benchmarks
 configs/                   example run configs
-scripts/                   data preparation, model checks, serving open models locally
+pyproject.toml, uv.lock    locked environment (requirements.txt is exported from uv.lock)
+scripts/                   data preparation, model checks, serving open models locally, smoke_test.sh
 docs/                      harness reference, running on a GPU
 tests/                     pytest suite
 ```
