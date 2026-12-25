@@ -1360,9 +1360,10 @@ overrides fixed 4 · broke 9
 })();
 </script>
 <script>
-// On GitHub Pages only docs/ is served, so links to source files go to the repository instead.
-if (location.hostname.endsWith(".github.io")) {
-  const repo = "https://github.com/" + location.hostname.split(".")[0] + "/" + location.pathname.split("/")[1] + "/blob/main/";
+// Published pages hold only docs/, so links to source files go to the repository instead. Opened from a checkout
+// (file:// or localhost) they stay as they are.
+if (location.protocol === "https:") {
+  const repo = "https://github.com/rohanj-02/word-before-verdict/blob/main/";
   for (const a of document.querySelectorAll('a[href^="../"]')) a.href = repo + a.getAttribute("href").slice(3);
 }
 </script>
