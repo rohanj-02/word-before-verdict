@@ -118,7 +118,7 @@ IDEALS = {
              "good": "within ±5 pts", "bad": "beyond ±15 pts is a strong bias; the sign says which side wins"},
     "plain_acc": {"name": "Plain-judge accuracy", "short": "higher is better", "ideal": "as high as possible",
                   "good": "well above 50%", "bad": "near 50% is a coin flip on pairs with a clear winner"},
-    "O": {"name": "Bias left (told direction)", "short": "ideal ≈ 0", "ideal": "≈ 0 (between −1.5 and +1.5 pts)",
+    "O": {"name": "Remaining bias (told direction)", "short": "ideal ≈ 0", "ideal": "≈ 0 (between −1.5 and +1.5 pts)",
           "good": "close to 0", "bad": "above 0: bias remains; below −1.5: overcorrected, now favors the other side"},
     "O0": {"name": "Bias before (no note)", "short": "the starting point", "ideal": "0, but this is what the note has to fix",
            "good": "small", "bad": "large: there is a bias to correct"},
