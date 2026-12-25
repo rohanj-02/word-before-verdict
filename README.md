@@ -2,9 +2,9 @@
 
 **Bias communication for LLM judges and meta-agents.** CS 546 (UIUC, Fall 2026), Team 28.
 
-**[Open the interactive results](https://rohanj-02.github.io/word-before-verdict/)** · [How a judge is tested, step by step](https://rohanj-02.github.io/word-before-verdict/bias_walkthrough.html)
+**[Open the interactive results](https://pages.rohan-jain.com/word-before-verdict/)** · [How a judge is tested, step by step](https://pages.rohan-jain.com/word-before-verdict/bias_walkthrough.html)
 
-[![The results page: the three findings and the table of reviewers of Claude Haiku 5.5](docs/demo.png)](https://rohanj-02.github.io/word-before-verdict/)
+[![The results page: the three findings and the table of reviewers of Claude Haiku 5.5](docs/demo.png)](https://pages.rohan-jain.com/word-before-verdict/)
 
 LLM judges pick the better of two answers, and they get swayed by things that shouldn't matter: which answer comes first, a "Written in 2025" label, a "domain expert" tag. We asked whether it helps to **tell a judge about its own measured bias**, and whether that note works better given to the judge itself or to a **second model that reviews the verdict** (a meta-agent).
 
@@ -12,7 +12,7 @@ This repo holds the test harness and every run we made, with its exact prompts, 
 
 | You want to... | Go to |
 |---|---|
-| Explore the results in the browser | [Interactive results](https://rohanj-02.github.io/word-before-verdict/) |
+| Explore the results in the browser | [Interactive results](https://pages.rohan-jain.com/word-before-verdict/) |
 | See the findings in one screen | [Findings](#findings) below |
 | Look up which run is which | [`results/README.md`](results/README.md) |
 | Run the harness yourself | [Quick start](#quick-start) |
