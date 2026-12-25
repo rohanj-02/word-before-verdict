@@ -29,7 +29,7 @@ REPO = "https://github.com/rohanj-02/word-before-verdict"
 TEAM_REPO = "https://github.com/anmolsri150/word-before-verdict"
 
 TITLE = "A Word Before the Verdict"
-DESCRIPTION = "Bias communication for LLM judges and meta-agents: results of 7 LLM judges, 4 benchmarks and 3 injected cues."
+DESCRIPTION = "Bias communication for LLM judges and meta-agents: results across 7 LLM judges, 4 benchmarks, and 3 injected cues."
 
 HAIKU = "anmol-srivastava/20261116-0802-claude-haiku-5-5-421e6641"
 JUDGES = [  # runs J1 to J7 in results/README.md, in the paper's order

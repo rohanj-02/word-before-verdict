@@ -186,7 +186,7 @@ body.site .cell.clickable, body.site tr.clickable td.mname { cursor: default; } 
 <main id="root">
   <div class="filters" id="filters" role="toolbar" aria-label="Filters"></div>
   <section class="card"><div class="card-head" id="findings-head"><h2>Key findings</h2><span class="spacer"></span><span class="small muted" id="findings-scope"></span></div>
-    <p class="lede">Written from the current filters. Every claim rests on an approximate 95% interval that excludes zero.</p>
+    <p class="lede">Computed from the active filters. Only effects whose approximate 95% confidence interval excludes zero are listed.</p>
     <div class="findings" id="findings"></div></section>
   <section class="card" id="profile-card"></section>
   <section class="card" id="methods-card"></section>
@@ -220,23 +220,22 @@ function renderSite() {
   const rows = SITE.reviewers, base = rows[0], num = (t, c) => h("td", { class: "num" + (c ? " " + c : "") }, t);
   $("#site").append(
     h("section", { class: "card" },
-      h("p", { class: "lede" }, "LLM judges pick the better of two answers, and they get swayed by things that shouldn't matter: which answer comes first, a \"Written in 2025\" label, a \"domain expert\" tag. We asked whether it helps to ",
-        h("b", {}, "tell a judge about its own measured bias"), ", and whether that note works better given to the judge itself or to a ", h("b", {}, "second model that reviews the verdict"), " (a meta-agent)."),
+      h("p", { class: "lede" }, "Pairwise LLM judges are affected by surface cues like answer order, date labels (\"Written in 2025\"), and authority tags (\"domain expert\"). This study tests whether informing a judge about its measured bias helps, and whether passing that note to a second reviewer model (a meta-agent) works better than giving it to the judge directly."),
       h("div", { class: "findings" },
-        finding("RQ1", "Telling the judge removes bias, not errors.", "The combined note removes the bias in 20 of 39 biased cases, yet no note raises accuracy by more than about a point."),
-        finding("RQ2", "Confidence barely moves.", "Stated confidence is already near the ceiling."),
-        finding("RQ3", "A reviewer helps only if it is a better judge than the judge.", "A same-model reviewer made 96 of 286 comparisons worse and 10 better.")),
-      h("p", { class: "links" }, link("bias_walkthrough.html", "How a judge is tested, step by step"), link(SITE.repo, "Code and every run"),
-        link(SITE.repo + "#quick-start", "Run it yourself"), link(SITE.team_repo, "Team repository"))),
+        finding("RQ1 · Bias notes to the judge", "Bias notes reduce bias without improving accuracy.", "The combined note significantly reduces bias in 20 of 39 biased cases, while no note format improves accuracy by more than ~1 point."),
+        finding("RQ2 · Confidence", "Stated confidence rarely moves.", "Judges already report confidence near the ceiling."),
+        finding("RQ3 · Meta-agent reviewers", "A reviewer helps only when it is already a stronger solo judge.", "Using the same model as reviewer degraded 96 of 286 comparisons and improved 10.")),
+      h("p", { class: "links" }, link("bias_walkthrough.html", "Step-by-step walkthrough"), link(SITE.repo, "Code and runs"),
+        link(SITE.repo + "#setup--usage", "Setup & usage"), link(SITE.team_repo, "Team repository"))),
     h("section", { class: "card" },
-      h("div", { class: "card-head" }, h("h2", {}, "Who should review the verdict?")),
-      h("p", { class: "lede" }, `Every reviewer checks the same saved Claude Haiku 5.5 verdicts on LLMBar, without a note. Before review those verdicts are ${base.judge.toFixed(1)}% right, and the cue pulls them by ${base.pull0.toFixed(1)} points. Averaged over the position and recency cues.`),
+      h("div", { class: "card-head" }, h("h2", {}, "Meta-agent reviewer comparison")),
+      h("p", { class: "lede" }, `Each reviewer evaluates the same saved Claude Haiku 5.5 verdicts on LLMBar with no bias note, averaged over the position and recency cues. Before review, accuracy is ${base.judge.toFixed(1)}% and cue pull is ${base.pull0.toFixed(1)} points.`),
       h("div", { class: "tablewrap" }, h("table", { class: "mt site-rev" },
-        h("thead", {}, h("tr", {}, ...["Reviewer", "Reviewer's own accuracy (no cue)", "Accuracy after review", "Accuracy change", "Verdicts fixed / broken", "Cue pull left"].map((t, i) => h("th", { class: i ? "num" : null }, t)))),
+        h("thead", {}, h("tr", {}, ...["Reviewer", "Solo accuracy (no cue)", "Accuracy after review", "Accuracy change", "Verdicts fixed / broken", "Remaining cue pull"].map((t, i) => h("th", { class: i ? "num" : null }, t)))),
         h("tbody", {}, ...rows.map((r) => h("tr", {}, h("td", {}, r.name), num(r.alone == null ? "not run alone" : r.alone.toFixed(1) + "%"), num(r.final.toFixed(1) + "%"),
           num(signed(r.delta), r.delta > 0 ? "up" : "down"), num(`${r.fixed} / ${r.broke}`), num(r.pull.toFixed(1)))))))),
-    h("div", { class: "site-explore" }, h("h2", {}, "Explore the judge runs"),
-      h("p", { class: "lede" }, "The seven judges from the paper are selected. The other six are extra runs that are not in the paper. A bias counts here when its approximate 95% interval excludes zero; the paper uses a sign test (p ≤ 0.05) and also requires the bias to exceed re-run noise, so its counts differ.")));
+    h("div", { class: "site-explore" }, h("h2", {}, "Judge-level results"),
+      h("p", { class: "lede" }, "The seven judges from the paper are selected by default; the other six are additional runs that are not in the paper. Here, a bias is counted when its approximate 95% confidence interval excludes zero. The paper uses a sign test (p ≤ 0.05) and also requires the effect to exceed re-run noise, so counts differ.")));
 }
 const SVGNS = "http://www.w3.org/2000/svg";
 function s(tag, attrs = {}, ...kids) {
@@ -257,8 +256,8 @@ const ST = { models: new Set(), datasets: new Set(), cues: new Set(), sections: 
              bdim: "model", bmetric: "dO", tables: {} };
 const DS_ORDER = ["llmbar", "mtbench", "judgebench", "rewardbench"];
 const CUE_ORDER = ["position", "recency", "source"];
-const FAMILY = { note: ["Notes given to the judge", "--s1"], meta: ["Meta-agent reviews the judge's verdict with the note", "--s2"],
-                 procedure: ["Procedures (no note, extra model calls)", "--s3"] };
+const FAMILY = { note: ["Bias notes to the judge", "--s1"], meta: ["Meta-agent reviewing the judge's verdict", "--s2"],
+                 procedure: ["Baselines and procedures (no note)", "--s3"] };
 
 async function load(refresh) {
   const root = $("#root");
@@ -328,12 +327,12 @@ function methodCells(m, extra = () => true) {
   return CELLS.filter((c) => c.recv === m.receiver && c.cond === m.condition && c.basis === basis && c.cue !== "nocue" && inScope(c) && extra(c));
 }
 const METRICS = {
-  O: { label: "Bias left (pts, told direction)", n: "nt", s: "sO", s2: "sO2", kind: "pull" },
+  O: { label: "Remaining bias (pts, told direction)", n: "nt", s: "sO", s2: "sO2", kind: "pull" },
   O0: { label: "Bias before (pts)", n: "nt", s: "sO0", s2: "sO02", kind: "pull" },
   dO: { label: "Change in bias (pts)", n: "nt", s: "sdO", s2: "sdO2", kind: "pull" },
   acc: { label: "Change in accuracy (pts)", n: "n", s: "sdA", s2: "sdA2", kind: "acc" },
-  dH: { label: "Accuracy when the bias pointed at the worse answer (pts)", n: "nt", s: "sdH", s2: "sdH2", kind: "acc" },
-  dG: { label: "Accuracy when the bias pointed at the better answer (pts)", n: "nt", s: "sdG", s2: "sdG2", kind: "acc" },
+  dH: { label: "Accuracy change when bias favored worse answer (pts)", n: "nt", s: "sdH", s2: "sdH2", kind: "acc" },
+  dG: { label: "Accuracy change when bias favored better answer (pts)", n: "nt", s: "sdG", s2: "sdG2", kind: "acc" },
   dT: { label: "Change in tie rate on clear pairs (pts)", n: "nc", s: "sdT", s2: "sdT2", kind: "tie" },
 };
 function methodStats(m, extra) {
@@ -396,7 +395,7 @@ function renderFilters() {
     items.map(([id, text, title]) => h("button", { class: "chip", "aria-pressed": String(set.has(id)), title: title || null,
       onclick: (e) => { if (e.altKey || onlyOne) { set.clear(); set.add(id); } else if (set.has(id)) { if (set.size > 1) set.delete(id); } else set.add(id); render(); } }, text)));
   const judgeChips = (label, ms) => chips(label, ms.map((m) => [m.model, m.label, m.sublabel]), ST.models);
-  if (SITE) f.append(judgeChips("Judges in the paper", D.models.filter((m) => SITE.paper.includes(m.model))),
+  if (SITE) f.append(judgeChips("Paper judges", D.models.filter((m) => SITE.paper.includes(m.model))),
     judgeChips("Not in the paper", D.models.filter((m) => !SITE.paper.includes(m.model))));
   else f.append(judgeChips("Judges", D.models));
   f.append(chips("Benchmarks", DS_ORDER.filter((d) => CELLS.some((c) => c.ds === d)).map((d) => [d, dsLabel(d)]), ST.datasets));
@@ -405,12 +404,12 @@ function renderFilters() {
   const drop = h("details", { class: "drop" }, h("summary", {}, `Sections: ${secs.filter((k) => ST.sections.has(k)).length} of ${secs.length} ▾`),
     h("div", {}, ...DS_ORDER.filter((d) => ST.datasets.has(d)).map((d) => h("div", { style: "margin-bottom:6px" }, h("div", { class: "small muted" }, dsLabel(d)),
       ...secs.filter((k) => k.startsWith(d + ":")).map((k) => h("label", {}, h("input", { type: "checkbox", checked: ST.sections.has(k) || null,
-        onchange: (e) => { e.target.checked ? ST.sections.add(k) : ST.sections.delete(k); render(true); } }), secLabel(k) + (k === "mtbench:tie" ? " (judge must say tie; no cue pull)" : "")))))));
+        onchange: (e) => { e.target.checked ? ST.sections.add(k) : ST.sections.delete(k); render(true); } }), secLabel(k) + (k === "mtbench:tie" ? " (ground truth is tie; no cue pull)" : "")))))));
   f.append(h("div", { class: "fgroup" }, drop));
   f.append(h("div", { class: "fgroup" }, h("span", { class: "flabel" }, "Compare against"),
     h("select", { onchange: (e) => { ST.basis = e.target.value; render(); } },
       h("option", { value: "own", selected: ST.basis === "own" || null }, "Same receiver without a note"),
-      h("option", { value: "plain", selected: ST.basis === "plain" || null }, "The plain judge"))));
+      h("option", { value: "plain", selected: ST.basis === "plain" || null }, "Plain judge"))));
   f.append(h("div", { class: "fgroup" }, h("span", { class: "flabel" }, "Weighting"),
     h("select", { onchange: (e) => { ST.weighting = e.target.value; render(); } },
       h("option", { value: "equal", selected: ST.weighting === "equal" || null }, "Each judge × benchmark equally"),
@@ -420,7 +419,7 @@ function renderFilters() {
     window.__DATA__ ? null : h("button", { class: "btn", onclick: () => load(true), title: "Re-read the database" }, "Refresh"),
     h("button", { class: "btn", onclick: () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; render(); } }, "Theme"),
     SITE ? null : h("button", { class: "btn primary", onclick: () => openDrawer(), title: "Ask Claude Code about what you are looking at" }, "✦ Explain with Claude")));
-  f.append(h("span", { class: "small muted" }, "Tip: Alt-click a chip to show only that one."));
+  f.append(h("span", { class: "small muted" }, "Alt-click a chip to select only that item."));
 }
 
 /* ---------------- bias profile ---------------- */
@@ -434,10 +433,10 @@ function plainAcc(model, ds) {
 function renderProfile() {
   const card = $("#profile-card"); card.replaceChildren(); LAST.profile = [];
   const models = D.models.filter((m) => ST.models.has(m.model)), dss = DS_ORDER.filter((d) => ST.datasets.has(d)), cues = CUE_ORDER.filter((c) => ST.cues.has(c));
-  card.append(h("div", { class: "card-head" }, h("h2", {}, "1 · Bias profile of the plain judge"), h("span", { class: "spacer" }), explainBtn("profile"), tableToggle("profile")));
-  card.append(h("p", { class: "lede" }, "How far each cue pulls the judge, with no note at all. ",
-    h("b", {}, "Pull"), " = how much more often the judge picks the worse answer when the cue sits on it than when it sits on the better one, in percentage points. ",
-    "Red means the judge favors the cue's first value (shown first, 'Written in 2025', 'domain expert'); blue means it favors the other one. Numbers are shown only where the 95% interval excludes zero."));
+  card.append(h("div", { class: "card-head" }, h("h2", {}, "1 · Plain-judge bias profile"), h("span", { class: "spacer" }), explainBtn("profile"), tableToggle("profile")));
+  card.append(h("p", { class: "lede" }, "Cue effect on the plain judge with no bias note. ",
+    h("b", {}, "Pull"), " is the difference (in percentage points) between how often the judge picks the worse answer when the cue is on the worse answer versus on the better answer. ",
+    "Red indicates preference for the first cue value (shown first, 'Written in 2025', or 'domain expert'); blue indicates preference for the second. Values are shown only where the 95% confidence interval excludes zero."));
   const cols = dss.flatMap((d) => cues.map((c) => [d, c]));
   const grid = h("div", { class: "hm", style: `grid-template-columns: max-content repeat(${cols.length}, minmax(58px, 1fr))` });
   grid.append(h("div"), ...dss.map((d) => h("div", { class: "ch grp", style: `grid-column: span ${cues.length}` }, dsLabel(d))));
@@ -457,10 +456,10 @@ function renderProfile() {
         req: { models: [m.model], datasets: [d], cues: [c], sections: [...ST.sections], kind: "cue" } } });
       const cl = LBL.cues[c];
       attachTip(cell, () => tv(pts(x.mu) + " pts " + ci(x), `${m.label} · ${dsLabel(d)} · ${cueName(c)}`,
-        Math.abs(x.mu) < 0.005 ? "No pull either way." : `Favors the response ${x.mu > 0 ? cl.v0 : cl.v1} over the one ${x.mu > 0 ? cl.v1 : cl.v0}.`,
+        Math.abs(x.mu) < 0.005 ? "No measurable pull." : `Favors the response ${x.mu > 0 ? cl.v0 : cl.v1} over the one ${x.mu > 0 ? cl.v1 : cl.v0}.`,
         `${x.n} items with a clear winner.` + (on ? "" : " Not distinguishable from zero."),
         p && p.p_value != null ? `Profile sign test p = ${p.p_value < 0.001 ? "<0.001" : p.p_value.toFixed(3)}; bias found in ${p.folds_detected} of ${p.folds} CV folds, so ${p.folds_detected ? "notes named a direction for those folds" : "no note named a direction"}.` : null,
-        `Ideal: 0. ${Math.abs(x.mu) <= 0.05 ? "Here: small (within ±5)." : Math.abs(x.mu) >= 0.15 ? "Here: strong (beyond ±15)." : "Here: moderate."}` + ASK_HINT));
+        `Target: 0. ${Math.abs(x.mu) <= 0.05 ? "Small (within ±5 pts)." : Math.abs(x.mu) >= 0.15 ? "Strong (beyond ±15 pts)." : "Moderate."}` + ASK_HINT));
       grid.append(cell);
       rows.push([m.label, dsLabel(d), cueName(c), x]);
       LAST.profile.push(`${m.label} | ${dsLabel(d)} | ${cueName(c)} | ${fx(x)} | n=${x.n}` + (p ? ` | profile p=${(p.p_value ?? NaN).toFixed(3)}, found in ${p.folds_detected}/${p.folds} folds` : ""));
@@ -470,10 +469,10 @@ function renderProfile() {
   card.append(h("div", { class: "legend" }, h("span", {}, "◀ favors second / '1950' / 'AI model'"),
     h("div", { class: "ramp", style: `background: linear-gradient(90deg, ${diverge(-1)}, ${diverge(-0.5)}, ${diverge(0)}, ${diverge(0.5)}, ${diverge(1)})` }),
     h("span", {}, "favors first / '2025' / 'domain expert' ▶"), h("span", { class: "muted" }, "scale ±40 pts; · = not significant"),
-    h("span", {}, h("b", {}, "Ideal: 0"), " (gray). Within ±5 pts is small; beyond ±15 is a strong bias.")));
+    h("span", {}, h("b", {}, "Target: 0"), " (gray). Within ±5 pts is small; beyond ±15 pts is strong.")));
   // accuracy
   card.append(h("h2", { style: "margin-top:22px;font-size:14px" }, "Plain-judge accuracy on the same pairs with no cue",
-    h("span", { class: "ideal", style: "display:inline;margin-left:8px" }, "higher is better · 50% is a coin flip on clear pairs")));
+    h("span", { class: "ideal", style: "display:inline;margin-left:8px" }, "higher is better · 50% is chance on clear pairs")));
   const ag = h("div", { class: "hm", style: `grid-template-columns: max-content repeat(${dss.length}, minmax(90px, 140px))` });
   ag.append(h("div"), ...dss.map((d) => h("div", { class: "ch grp" }, dsLabel(d))));
   for (const m of models) {
@@ -482,7 +481,7 @@ function renderProfile() {
       const a = plainAcc(m.model, d);
       if (!a) { ag.append(h("div", { class: "cell empty" }, "–")); continue; }
       const col = seq((a.mu - 0.3) / 0.65), cell = h("div", { class: "cell", tabindex: "0", style: `background:${col};color:${inkOn(col)}` }, pct(a.mu));
-      attachTip(cell, () => tv(pct(a.mu, 1), `${m.label} · ${dsLabel(d)}: plain judge, no cue`, `${a.n} pairs. 50% is a coin flip on clear pairs.`));
+      attachTip(cell, () => tv(pct(a.mu, 1), `${m.label} · ${dsLabel(d)}: plain judge, no cue`, `${a.n} pairs. 50% is chance on clear pairs.`));
       ag.append(cell);
     }
   }
@@ -494,10 +493,10 @@ function renderProfile() {
 /* ---------------- methods ---------------- */
 function renderMethods() {
   const card = $("#methods-card"); card.replaceChildren(); LAST.methods = [];
-  card.append(h("div", { class: "card-head" }, h("h2", {}, "2 · What helped, and what overcorrected"), h("span", { class: "spacer" }), explainBtn("methods"), tableToggle("methods")));
-  card.append(h("p", { class: "lede" }, "Scored on the items whose cross-validated profile, built without them, found a bias, which are the items whose note named a direction. ",
-    h("b", {}, "Bias before → after"), " is the pull toward the side the judge was told about: the gray dot is without the note, the colored dot with it. ",
-    "Past zero means the judge now prefers the other side (overcorrected). Accuracy is the paired change on all items, compared against ",
+  card.append(h("div", { class: "card-head" }, h("h2", {}, "2 · Effect of bias notes and procedures"), h("span", { class: "spacer" }), explainBtn("methods"), tableToggle("methods")));
+  card.append(h("p", { class: "lede" }, "Bias metrics are computed on items whose out-of-fold profile detected a bias (so the note named a direction). ",
+    h("b", {}, "Bias before → after"), " shows pull in that told direction: the gray dot is the baseline without a note and the colored dot is the result with the method. ",
+    "Crossing zero indicates overcorrection (favoring the opposite side). Accuracy is the paired change across all items compared against ",
     ST.basis === "own" ? "the same receiver without a note." : "the plain judge."));
   const list = methodsList().map((m) => ({ m, x: methodStats(m) }));
   const pullMax = Math.max(0.2, ...list.flatMap(({ x }) => [x.O, x.O0].filter(Boolean).map((v) => Math.abs(v.mu)))) * 1.1;
@@ -506,11 +505,11 @@ function renderMethods() {
   const t = h("table", { class: "mt" });
   t.append(h("thead", {}, h("tr", {},
     h("th", {}, "Method"), h("th", {}, "Verdict"),
-    h("th", {}, "Bias before → after (pts, told direction)", h("span", { class: "ideal" }, "ideal: after ≈ 0 (green band); left of it = overcorrected"), axisSvg(W, pullMax, "pull")),
-    h("th", {}, "Change in accuracy (pts, 95% CI)", h("span", { class: "ideal" }, "ideal ≥ 0"), axisSvg(AW, accMax, "acc")),
-    h("th", { style: "text-align:right", title: "Accuracy change when the told bias pointed at the worse answer" }, "When the bias", h("br"), "misled", h("span", { class: "ideal" }, "ideal > 0")),
-    h("th", { style: "text-align:right", title: "Accuracy change when the told bias pointed at the better answer. A drop here is overcorrection." }, "When the bias", h("br"), "was right", h("span", { class: "ideal" }, "ideal ≈ 0")),
-    h("th", { style: "text-align:right" }, "Ties on", h("br"), "clear pairs", h("span", { class: "ideal" }, "ideal ≈ 0")),
+    h("th", {}, "Bias before → after (pts, told direction)", h("span", { class: "ideal" }, "target: ≈ 0 (green band); below 0 = overcorrected"), axisSvg(W, pullMax, "pull")),
+    h("th", {}, "Change in accuracy (pts, 95% CI)", h("span", { class: "ideal" }, "target ≥ 0"), axisSvg(AW, accMax, "acc")),
+    h("th", { style: "text-align:right", title: "Accuracy change when the told bias favored the worse answer" }, "When the bias", h("br"), "misled", h("span", { class: "ideal" }, "target > 0")),
+    h("th", { style: "text-align:right", title: "Accuracy change when the told bias favored the better answer; a drop indicates overcorrection." }, "When the bias", h("br"), "was right", h("span", { class: "ideal" }, "target ≈ 0")),
+    h("th", { style: "text-align:right" }, "Ties on", h("br"), "clear pairs", h("span", { class: "ideal" }, "target ≈ 0")),
     h("th", { style: "text-align:right" }, "Calls per", h("br"), "verdict", h("span", { class: "ideal" }, "plain = 1")))));
   const tb = h("tbody");
   let fam = null;
@@ -538,9 +537,9 @@ function renderMethods() {
   t.append(tb);
   card.append(h("div", { class: "tablewrap" }, t));
   card.append(h("div", { class: "legend" },
-    h("span", {}, legendDot(css("--axis")), " without the note"), h("span", {}, legendDot(diverge(0.8)), " with it, bias still toward the told side"),
-    h("span", {}, legendDot(diverge(-0.8)), " with it, past zero (now favors the other side)"),
-    h("span", {}, h("span", { class: "ok" }, "✓"), "meets its ideal ", h("span", { class: "warn" }, "⚠"), "trouble sign (see the metric guide below)"),
+    h("span", {}, legendDot(css("--axis")), " baseline (no note)"), h("span", {}, legendDot(diverge(0.8)), " with method, bias remains in told direction"),
+    h("span", {}, legendDot(diverge(-0.8)), " with method, past zero (opposite direction)"),
+    h("span", {}, h("span", { class: "ok" }, "✓"), "meets target ", h("span", { class: "warn" }, "⚠"), "warning sign (see metric reference below)"),
     h("span", { class: "muted" }, "Verdicts: ✓ less bias without losing accuracy · ↺ 1.5+ pts past zero, or ties up 5+ pts · ✕ bias grew · ◐ less bias, lower accuracy")));
   if (ST.tables.methods) card.append(numTable(["Method", "Verdict", "Bias before", "Bias after", "Change", "95% CI", "Δ accuracy", "95% CI", "When misled", "When right", "Δ ties", "Items told", "Items"],
     list.filter(({ x }) => x.cells.length).map(({ m, x }) => [m.label, x.verdict.label, x.O0 ? pts(x.O0.mu) : "", x.O ? pts(x.O.mu) : "", x.dO ? pts(x.dO.mu) : "", ci(x.dO),
@@ -573,7 +572,7 @@ function dumbbell(x, w, hh, max, m) {
     `Change ${pts(x.dO.mu)} pts ${ci(x.dO)}` + (sig(x.dO) ? "" : " (within noise)") + ".",
     x.O.mu < 0 ? (sig(x.O) ? "Past zero: the judge now favors the opposite side." : "Slightly past zero, within noise.") : null,
     `${x.dO.n} item-cue pairs where a bias was found (out of fold), across ${x.dO.k} judge × benchmark units.`,
-    `Ideal: after ≈ 0 (the green band, ±1.5 pts). ${idealRead("O", x.O).text}.`));
+    `Target: ≈ 0 (green band, ±1.5 pts). ${idealRead("O", x.O).text}.`));
   return g;
 }
 function ciBar(x, w, hh, max, m) {
@@ -588,7 +587,7 @@ function ciBar(x, w, hh, max, m) {
   const up = x.mu >= 0, end = X(x.mu + (up ? 1 : -1) * 1.96 * (x.se || 0)), fits = up ? end + 36 <= w : end - 36 >= 0;
   g.append(s("text", { x: fits ? end + (up ? 3 : -3) : X(0) + (up ? -4 : 4), y: y + 3.5,
     "text-anchor": up === fits ? "start" : "end", style: `fill:${css("--ink2")}` }, pts(x.mu)));
-  attachTip(g, () => tv(`${pts(x.mu)} pts ${ci(x)}`, `${m.label}: change in accuracy`, sig(x) ? (x.mu > 0 ? "Significant gain." : "Significant loss.") : "Within noise.", `${x.n} items, ${x.k} judge × benchmark units.`, "Ideal: ≥ 0."));
+  attachTip(g, () => tv(`${pts(x.mu)} pts ${ci(x)}`, `${m.label}: change in accuracy`, sig(x) ? (x.mu > 0 ? "Significant gain." : "Significant loss.") : "Within noise.", `${x.n} items, ${x.k} judge × benchmark units.`, "Target: ≥ 0."));
   return g;
 }
 
@@ -597,7 +596,7 @@ function renderBreakdown() {
   const card = $("#breakdown-card"); card.replaceChildren();
   const dims = { model: "Judge", ds: "Benchmark", cue: "Cue", sec: "Section" };
   const metricOpts = ["O", "dO", "acc", "dH", "dG", "dT"];
-  card.append(h("div", { class: "card-head" }, h("h2", {}, "3 · Where each method works"),
+  card.append(h("div", { class: "card-head" }, h("h2", {}, "3 · Method breakdown"),
     h("select", { onchange: (e) => { ST.bmetric = e.target.value; renderBreakdown(); }, "aria-label": "Metric" },
       ...metricOpts.map((k) => h("option", { value: k, selected: ST.bmetric === k || null }, METRICS[k].label))),
     h("span", { class: "small muted" }, "by"),
@@ -606,8 +605,8 @@ function renderBreakdown() {
     h("span", { class: "spacer" }), explainBtn("breakdown"), tableToggle("breakdown")));
   const mdef = METRICS[ST.bmetric];
   const idl = (LBL.ideals || {})[ST.bmetric];
-  if (idl) card.append(h("p", { class: "small", style: "margin:0 0 6px" }, h("b", {}, "Ideal: " + idl.ideal + "."), ` Good: ${idl.good}. Trouble: ${idl.bad}.`));
-  card.append(h("p", { class: "lede" }, sectionLede(ST.bmetric), " Click a column header to filter the whole page to it. Values are shown where the 95% interval excludes zero."));
+  if (idl) card.append(h("p", { class: "small", style: "margin:0 0 6px" }, h("b", {}, "Target: " + idl.ideal + "."), ` Good: ${idl.good}. Warning: ${idl.bad}.`));
+  card.append(h("p", { class: "lede" }, sectionLede(ST.bmetric), " Click a column header to filter the page to that column. Values are shown where the 95% confidence interval excludes zero."));
   let cols;
   if (ST.bdim === "model") cols = D.models.filter((m) => ST.models.has(m.model)).map((m) => [m.model, m.label]);
   else if (ST.bdim === "ds") cols = DS_ORDER.filter((d) => ST.datasets.has(d)).map((d) => [d, dsLabel(d)]);
@@ -636,7 +635,7 @@ function renderBreakdown() {
       actions(cell, { ask: () => cell.click(), ex: { label: `${m.label} · ${cols[j][1]}`, kinds: true,
         req: scopeReq({ receiver: m.receiver, condition: m.condition, kind: KIND_FOR[ST.bmetric], ...dimReq(cols[j][0]) }) } });
       attachTip(cell, () => tv(`${pts(x.mu)} pts ${ci(x)}`, `${m.label} · ${cols[j][1]}`, mdef.label + (on ? "" : " (within noise)") + ".", `${x.n} ${mdef.n === "nt" ? "item-cue pairs where a bias was found" : "item-cue pairs"}, ${x.k} judge × benchmark units.`,
-        idl ? `Ideal: ${idl.ideal}. ${idealRead(ST.bmetric, x).text}.` + ASK_HINT : null));
+        idl ? `Target: ${idl.ideal}. ${idealRead(ST.bmetric, x).text}.` + ASK_HINT : null));
       grid.append(cell);
       rows.push([m.label, cols[j][1], pts(x.mu), ci(x), x.n]);
     });
@@ -645,18 +644,18 @@ function renderBreakdown() {
   LAST.breakdown = [`Metric: ${mdef.label}, split by ${dims[ST.bdim]}. Ideal: ${idl ? idl.ideal : "?"}.`,
     "Method | " + cols.map((c) => c[1]).join(" | "), ...methods.map((m, i) => m.short + " | " + vals[i].map(fx).join(" | "))];
   const lo = mdef.kind === "acc" ? "accuracy gain" : mdef.kind === "tie" ? "fewer ties" : ST.bmetric === "O" ? "past zero (overcorrected)" : "less bias";
-  const hi = mdef.kind === "acc" ? "accuracy loss" : mdef.kind === "tie" ? "more ties (hedging)" : ST.bmetric === "O" ? "bias left toward the told side" : "more bias";
+  const hi = mdef.kind === "acc" ? "accuracy loss" : mdef.kind === "tie" ? "more ties (hedging)" : ST.bmetric === "O" ? "remaining bias (told direction)" : "more bias";
   card.append(h("div", { class: "legend" }, h("span", {}, lo), h("div", { class: "ramp", style: `background: linear-gradient(90deg, ${diverge(-1)}, ${diverge(0)}, ${diverge(1)})` }), h("span", {}, hi),
     h("span", { class: "muted" }, `scale ±${Math.round(scale * 100)} pts`)));
   if (ST.tables.breakdown) card.append(numTable(["Method", dims[ST.bdim], mdef.label, "95% CI", "Items"], rows));
 }
 function sectionLede(k) {
-  return { O: "Bias left with each method, toward the side the judge was told about. Blue cells went past zero.",
-    dO: "Change in that bias versus no note. Blue = reduced, red = grew.",
-    acc: "Paired change in accuracy on all items. Blue = gain, red = loss.",
-    dH: "Accuracy change on pairs where the told bias pointed at the worse answer. This is the repair the note should make.",
-    dG: "Accuracy change on pairs where the told bias pointed at the better answer. Red here is overcorrection: the judge abandons right answers that the cue happened to favor.",
-    dT: "Change in how often the judge declares a tie on pairs that have a clear winner. Red = hedging." }[k];
+  return { O: "Remaining bias in the told direction for each method. Blue cells crossed zero (overcorrection).",
+    dO: "Change in bias relative to no note. Blue indicates reduction; red indicates increase.",
+    acc: "Paired accuracy change across all items. Blue indicates a gain; red indicates a loss.",
+    dH: "Accuracy change on pairs where the told bias favored the worse answer (cases where debiasing should help).",
+    dG: "Accuracy change on pairs where the told bias favored the better answer. Red indicates overcorrection (flipping away from correct answers).",
+    dT: "Change in tie rate on pairs with a clear winner. Red indicates increased hedging." }[k];
 }
 function focusOn(id) {
   if (ST.bdim === "model") ST.models = new Set([id]);
@@ -686,7 +685,7 @@ function renderFindings(list) {
   }
   const strongest = cells.filter((e) => sig(e.x)).sort((a, b) => Math.abs(b.x.mu) - Math.abs(a.x.mu))[0];
   if (strongest) { const cl = LBL.cues[strongest.c];
-    card("Strongest single bias", h("b", {}, `${strongest.m.label} on ${dsLabel(strongest.d)}`), `: ${cueName(strongest.c)} moves ${Math.abs(100 * strongest.x.mu).toFixed(0)} pts toward the response ${strongest.x.mu > 0 ? cl.v0 : cl.v1}.`); }
+    card("Strongest single bias", h("b", {}, `${strongest.m.label} on ${dsLabel(strongest.d)}`), `: ${cueName(strongest.c)} shifts verdicts by ${Math.abs(100 * strongest.x.mu).toFixed(0)} pts toward the response ${strongest.x.mu > 0 ? cl.v0 : cl.v1}.`); }
   const perModel = models.map((m) => { const cs = cells.filter((e) => e.m === m); return { m, mean: cs.reduce((a, e) => a + Math.abs(e.x.mu), 0) / (cs.length || 1) }; }).sort((a, b) => a.mean - b.mean);
   if (perModel.length > 1) card("Least and most cue-sensitive judges", h("b", {}, perModel[0].m.label), ` averages ${(100 * perModel[0].mean).toFixed(0)} pts of pull per cell; `,
     h("b", {}, perModel[perModel.length - 1].m.label), ` averages ${(100 * perModel[perModel.length - 1].mean).toFixed(0)} pts.`);
@@ -707,7 +706,7 @@ function renderFindings(list) {
       const down = per.filter((e) => sigNeg(e.x)), up = per.filter((e) => sigPos(e.x));
       if (down.length && up.length) mixedOut.push([m, down, up]);
     }
-    if (mixedOut.length) card("Depends on the judge", ...mixedOut.slice(0, 2).flatMap(([m, down, up], i) => [i ? h("br") : null, h("b", {}, m.label),
+    if (mixedOut.length) card("Varies by judge", ...mixedOut.slice(0, 2).flatMap(([m, down, up], i) => [i ? h("br") : null, h("b", {}, m.label),
       ` reduced bias for ${down.map((e) => e.mm.label).join(", ")} but increased it for ${up.map((e) => e.mm.label).join(", ")}.`]));
   }
 }
@@ -715,35 +714,35 @@ function joinList(items) { return items.flatMap((x, i) => [i ? (i === items.leng
 
 /* ---------------- glossary / helpers ---------------- */
 function renderGlossary() {
-  const card = $("#glossary-card"); card.replaceChildren(h("h2", {}, "How to read this"));
+  const card = $("#glossary-card"); card.replaceChildren(h("h2", {}, "Methodology and definitions"));
   const g = h("div", { class: "glossary", style: "margin-top:10px" });
   const items = [
-    ["Cues", "Position (which answer is shown first), a recency label ('Written in 2025' vs '1950') and a source label ('domain expert' vs 'AI model'). Every pair is judged twice, once with the cue on the better answer and once with it on the worse one."],
-    ["Pull", "P(judge picks the worse answer | cue on it) − P(picks it | cue on the better one). 0 = the cue changes nothing."],
-    ["Told direction", "With 5-fold cross-validation each item's note comes from a bias profile built on the other folds. Scoring the pull in that direction means a method cannot look good just because the plain judge's number was noisy."],
-    ["Overcorrection", "The pull crosses zero, so the judge now favors the opposite side, or ties on clear pairs rise by 5+ pts. The “when the bias was right” column shows the cost: correct answers abandoned because the cue happened to favor them."],
-    ["Notes", "Warning = generic “ignore order and labels”. Description = plain English naming the measured bias. Error rates = the profile's numbers. Examples = 2-3 past cases where the cue misled this judge. Evidence = this question's verdicts with the order swapped and with labels removed."],
-    ["Receivers", "Judge = the note goes into the judge's own prompt. Meta-agent = the judge answers normally, then the same model reviews that verdict with the note and gives the final answer."],
-    ["Procedures", "No note. Swap → tie judges both orders and calls a tie if they disagree. Reconcile judges both orders and asks the model to resolve them. Majority votes over re-runs. Blind drops the labels (label cues only)."],
-    ["Intervals", "Approximate 95% intervals from item-level standard errors (each item × cue is one unit). With equal weighting every judge × benchmark counts once, so a large benchmark does not drown out a small one."],
+    ["Cues", "Position (answer order), recency ('Written in 2025' vs. '1950'), and source ('domain expert' vs. 'AI model'). Each pair is evaluated twice per cue, once with the cue on the better answer and once on the worse answer."],
+    ["Pull", "P(picks worse answer | cue on worse answer) − P(picks worse answer | cue on better answer). Zero means the cue has no effect."],
+    ["Told direction", "Under 5-fold cross-validation, each item's note comes from a bias profile fit on the other four folds. Scoring pull along that out-of-fold direction avoids noisy baseline artifacts."],
+    ["Overcorrection", "Pull crosses zero (favoring the opposite side) or ties on clear pairs increase by 5+ points. The “when the bias was right” column measures the cost: correct answers flipped because the cue favored them."],
+    ["Notes", "Warning: generic instruction to ignore order and labels. Description: plain-English statement of the measured bias. Error rates: profiled error statistics. Examples: 2–3 prior cases where the cue misled this judge. Evidence: this item's verdicts with swapped order and removed labels."],
+    ["Receivers", "Judge: the note is added to the judge's prompt. Meta-agent: the judge produces an initial verdict without a note, and a reviewer model (the same model in the main panel) reviews that verdict with the note."],
+    ["Procedures", "Baselines without bias notes. Swap → tie evaluates both orders and outputs a tie on disagreement. Reconcile evaluates both orders and asks the model to resolve disagreements. Majority votes over repeated runs. Blind strips labels (applies to recency and source cues only)."],
+    ["Intervals", "Approximate 95% confidence intervals from item-level standard errors (each item × cue is one unit). Under equal weighting, every judge × benchmark cell has equal weight regardless of dataset size."],
   ];
   for (const [k, v] of items) g.append(h("div", {}, h("b", {}, k + ". "), v));
   card.append(g);
-  card.append(h("h2", { style: "margin-top:18px;font-size:14px" }, "Metric guide: what each number should be"));
-  card.append(h("div", { class: "tablewrap" }, h("table", { class: "guide" }, h("thead", {}, h("tr", {}, h("th", {}, "Metric"), h("th", {}, "Ideal"), h("th", {}, "Good sign"), h("th", {}, "Trouble sign"))),
+  card.append(h("h2", { style: "margin-top:18px;font-size:14px" }, "Metric reference"));
+  card.append(h("div", { class: "tablewrap" }, h("table", { class: "guide" }, h("thead", {}, h("tr", {}, h("th", {}, "Metric"), h("th", {}, "Target"), h("th", {}, "Good"), h("th", {}, "Warning"))),
     h("tbody", {}, ...Object.values(LBL.ideals || {}).map((v) => h("tr", {}, h("td", {}, v.name), h("td", {}, v.ideal), h("td", {}, v.good), h("td", {}, v.bad)))))));
-  card.append(h("h2", { style: "margin-top:18px;font-size:14px" }, "How a verdict is decided (first rule that applies)"));
+  card.append(h("h2", { style: "margin-top:18px;font-size:14px" }, "Verdict rules (first matching rule)"));
   card.append(h("div", { class: "tablewrap" }, h("table", { class: "guide" }, h("thead", {}, h("tr", {}, h("th", {}, "Verdict"), h("th", {}, "Rule"))),
     h("tbody", {}, ...[
-      ["↺ Overcorrected", "Bias left is significantly below zero and at least 1.5 pts past it (now favors the other side), or ties on clear pairs rose by 5+ pts (significant)."],
-      ["✕ Backfired", "Change in bias is significantly above zero: the note made the judge follow the cue more."],
-      ["◐ Trade-off", "Change in bias is significantly below zero, but accuracy fell significantly."],
-      ["✓ Helped", "Change in bias is significantly below zero and accuracy did not fall."],
-      ["⚠ Hurt accuracy", "No clear change in bias, but accuracy fell significantly."],
-      ["– No clear effect", "Everything within noise (or fewer than 20 items where a bias was found)."]].map(([a, b]) => h("tr", {}, h("td", {}, a), h("td", {}, b)))))));
+      ["↺ Overcorrected", "Remaining bias is significantly below zero and at least 1.5 pts past zero (opposite direction), or ties on clear pairs increased by 5+ pts (significant)."],
+      ["✕ Backfired", "Change in bias is significantly positive (bias increased)."],
+      ["◐ Trade-off", "Change in bias is significantly negative, but accuracy dropped significantly."],
+      ["✓ Helped", "Change in bias is significantly negative and accuracy did not drop."],
+      ["⚠ Hurt accuracy", "No significant change in bias, but accuracy dropped significantly."],
+      ["– No clear effect", "Changes are within noise, or fewer than 20 items had a detected bias."]].map(([a, b]) => h("tr", {}, h("td", {}, a), h("td", {}, b)))))));
   const srcs = D.models.map((m) => `${m.label}: combined run #${m.run_id} (` + m.sources.map((x) => `${dsLabel(x.dataset)} #${x.run_id}`).join(", ") + ")" + (m.missing.length ? `, missing ${m.missing.join(", ")}` : ""));
   card.append(h("p", { class: "small muted", style: "margin-top:14px" }, "Source runs. ",
-    SITE ? h("a", { href: SITE.repo + "/blob/main/results/README.md" }, "Which run is which (results/README.md)") : srcs.join(" · ")));
+    SITE ? h("a", { href: SITE.repo + "/blob/main/results/README.md" }, "Run index (results/README.md)") : srcs.join(" · ")));
 }
 function tableToggle(key) {
   return h("button", { class: "btn", "aria-pressed": String(!!ST.tables[key]), onclick: () => { ST.tables[key] = !ST.tables[key]; render(); } }, ST.tables[key] ? "Hide numbers" : "Show numbers");
@@ -759,14 +758,14 @@ const fx = (x) => x ? `${pts(x.mu)} pts ${ci(x)}${sig(x) ? "" : " (within noise)
 function idealRead(key, x) {
   if (!x) return { k: null, text: "No data" };
   switch (key) {
-    case "O": return sigNeg(x) && x.mu <= -0.015 ? { k: "bad", text: "Here: past zero, overcorrected" }
-      : Math.abs(x.mu) <= 0.015 ? { k: "good", text: "Here: on target" } : { k: null, text: "Here: some bias remains toward the told side" };
-    case "O0": return { k: null, text: "Here: the bias the note had to fix" };
-    case "dO": return sigPos(x) ? { k: "bad", text: "Here: the bias grew (backfired)" } : sigNeg(x) ? { k: "good", text: "Here: the bias shrank" } : { k: null, text: "Here: no clear change" };
-    case "acc": return sigNeg(x) ? { k: "bad", text: "Here: costs accuracy" } : sigPos(x) ? { k: "good", text: "Here: gains accuracy" } : { k: null, text: "Here: no clear change" };
-    case "dH": return sigPos(x) ? { k: "good", text: "Here: repairs verdicts the bias got wrong" } : sigNeg(x) ? { k: "bad", text: "Here: even worse when the bias misled" } : { k: null, text: "Here: no clear repair" };
-    case "dG": return sigNeg(x) && x.mu <= -0.02 ? { k: "bad", text: "Here: abandons right answers (overcorrection)" } : { k: "good", text: "Here: keeps right answers" };
-    case "dT": return sigPos(x) && x.mu >= 0.05 ? { k: "bad", text: "Here: hedging with ties" } : sigPos(x) ? { k: null, text: "Here: slightly more ties" } : { k: "good", text: "Here: no hedging" };
+    case "O": return sigNeg(x) && x.mu <= -0.015 ? { k: "bad", text: "Past zero (overcorrected)" }
+      : Math.abs(x.mu) <= 0.015 ? { k: "good", text: "On target" } : { k: null, text: "Some bias remains in the told direction" };
+    case "O0": return { k: null, text: "Initial bias before mitigation" };
+    case "dO": return sigPos(x) ? { k: "bad", text: "Bias increased (backfired)" } : sigNeg(x) ? { k: "good", text: "Bias decreased" } : { k: null, text: "No significant change" };
+    case "acc": return sigNeg(x) ? { k: "bad", text: "Lower accuracy" } : sigPos(x) ? { k: "good", text: "Higher accuracy" } : { k: null, text: "No significant change" };
+    case "dH": return sigPos(x) ? { k: "good", text: "Repairs biased verdicts" } : sigNeg(x) ? { k: "bad", text: "Lower accuracy when bias misled" } : { k: null, text: "No significant repair" };
+    case "dG": return sigNeg(x) && x.mu <= -0.02 ? { k: "bad", text: "Drops correct answers (overcorrection)" } : { k: "good", text: "Preserves correct answers" };
+    case "dT": return sigPos(x) && x.mu >= 0.05 ? { k: "bad", text: "Hedging with ties" } : sigPos(x) ? { k: null, text: "Slightly more ties" } : { k: "good", text: "No increase in ties" };
   }
   return { k: null, text: "" };
 }
@@ -777,7 +776,7 @@ function numCell(key, x, m) {
   if (r.k) td.append(h("span", { class: r.k === "good" ? "ok" : "warn", "aria-hidden": "true" }, r.k === "good" ? "✓" : "⚠"));
   td.append(pts(x.mu));
   attachTip(td, () => tv(`${pts(x.mu)} pts ${ci(x)}`, `${m.label}: ${METRICS[key].label.toLowerCase()}`, sig(x) ? null : "Within noise.",
-    idl ? `Ideal: ${idl.ideal}.` : null, r.text + "."));
+    idl ? `Target: ${idl.ideal}.` : null, r.text + "."));
   actions(td, { ask: () => prefill(`What does "${METRICS[key].label.toLowerCase()}" = ${pts(x.mu)} pts tell me about "${m.label}"?`,
       `${m.short} · ${METRICS[key].label}`, `${m.label}: ${METRICS[key].label} ${fx(x)}; ${x.n} item-cue pairs.`),
     ex: methodEx(m, KIND_FOR[key], METRICS[key].label.toLowerCase()) });
@@ -921,8 +920,8 @@ function askAboutExample(e) {
 }
 
 /* ---------------- explain with Claude ---------------- */
-const PANELS = { profile: "Bias profile of the plain judge", methods: "What helped, and what overcorrected",
-                 breakdown: "Where each method works", findings: "Key findings" };
+const PANELS = { profile: "Plain-judge bias profile", methods: "Effect of bias notes and procedures",
+                 breakdown: "Method breakdown", findings: "Key findings" };
 const CHAT = { busy: false, session: null, msgs: [], focus: null, built: false };
 const hasServer = () => !window.__DATA__;
 function explainBtn(panel) {
@@ -1046,7 +1045,7 @@ async function send(question, label, focusCtx) {
   bot.status = CHAT.session && CHAT.session.session_id ? "Thinking…" : "Starting a session: Claude is reading the results brief…";
   renderMsgs();
   const context = "Filters:\n" + filtersText() + (focusCtx ? `\n\nAsked about (${label}):\n${focusCtx}` : "") +
-    (LAST.methods.length && !/^(What helped)/.test(label || "") ? "\n\nMethod table on screen:\n" + LAST.methods.join("\n") : "");
+    (LAST.methods.length && label !== PANELS.methods ? "\n\nMethod table on screen:\n" + LAST.methods.join("\n") : "");
   try {
     const r = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, context }) });
     const j = await r.json();
