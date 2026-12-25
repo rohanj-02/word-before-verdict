@@ -238,7 +238,7 @@ function renderSite() {
         h("tbody", {}, ...rows.map((r) => h("tr", {}, h("td", {}, r.name), num(r.alone == null ? "not run alone" : r.alone.toFixed(1) + "%"), num(r.final.toFixed(1) + "%"),
           num(signed(r.delta), r.delta > 0 ? "up" : "down"), num(`${r.fixed} / ${r.broke}`), num(r.pull.toFixed(1)))))))),
     h("div", { class: "site-explore" }, h("h2", {}, "Judge-level results"),
-      h("p", { class: "lede" }, "The seven judges from the paper are selected by default; the other six are additional runs that are not in the paper. Here, a bias is counted when its approximate 95% confidence interval excludes zero. The paper uses a sign test (p ≤ 0.05) and also requires the effect to exceed re-run noise, so counts differ.")));
+      h("p", { class: "lede" }, "The seven judges from the paper are selected by default; the other six are additional runs. Here, a bias is counted when its approximate 95% confidence interval excludes zero. The paper uses a sign test (p ≤ 0.05) and also requires the effect to exceed re-run noise, so counts differ.")));
 }
 const SVGNS = "http://www.w3.org/2000/svg";
 function s(tag, attrs = {}, ...kids) {
@@ -399,7 +399,7 @@ function renderFilters() {
       onclick: (e) => { if (e.altKey || onlyOne) { set.clear(); set.add(id); } else if (set.has(id)) { if (set.size > 1) set.delete(id); } else set.add(id); render(); } }, text)));
   const judgeChips = (label, ms) => chips(label, ms.map((m) => [m.model, m.label, m.sublabel]), ST.models);
   if (SITE) f.append(judgeChips("Paper judges", D.models.filter((m) => SITE.paper.includes(m.model))),
-    judgeChips("Not in the paper", D.models.filter((m) => !SITE.paper.includes(m.model))));
+    judgeChips("Additional judges", D.models.filter((m) => !SITE.paper.includes(m.model))));
   else f.append(judgeChips("Judges", D.models));
   f.append(chips("Benchmarks", DS_ORDER.filter((d) => CELLS.some((c) => c.ds === d)).map((d) => [d, dsLabel(d)]), ST.datasets));
   f.append(chips("Cues", CUE_ORDER.map((c) => [c, cueName(c), `${LBL.cues[c].v0} vs ${LBL.cues[c].v1}`]), ST.cues));
