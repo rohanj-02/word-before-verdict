@@ -12,15 +12,14 @@ fi
 
 echo "==> Python environment"
 if command -v uv >/dev/null 2>&1; then
-  uv venv --python 3.11 .venv
-  uv pip install --python .venv/bin/python -r requirements.txt
+  uv sync --locked          # exact versions from uv.lock, Python from .python-version
 else
   PY=""
-  for c in python3.13 python3.12 python3.11 python3.10 python3; do
-    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then PY="$c"; break; fi
+  for c in python3.13 python3.12 python3.11 python3; do
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then PY="$c"; break; fi
   done
   if [ -z "$PY" ]; then
-    echo "Need Python 3.10+. Easiest fix: brew install uv   (then re-run ./setup.sh)"; exit 1
+    echo "Need Python 3.11+. Easiest fix: brew install uv   (then re-run ./setup.sh)"; exit 1
   fi
   "$PY" -m venv .venv
   .venv/bin/pip install -q --upgrade pip

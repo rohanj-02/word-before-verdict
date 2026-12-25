@@ -1,0 +1,26 @@
+[project]
+name = "judgebias"
+version = "0.1.0"
+description = "Test harness for communicating bias to LLM judges (CS 546, UIUC, Fall 2026)."
+readme = "README.md"
+requires-python = ">=3.11"
+# Pinned to the versions the provider adapters were verified against.
+# The SDKs change request shapes between major versions, so bump deliberately.
+# uv.lock pins everything else; requirements.txt is generated from it for pip users:
+#   uv export --no-hashes --no-emit-project -o requirements.txt
+dependencies = [
+    "openai==3.46.0",
+    "anthropic==2.6.0",
+    "google-genai==2.34.0",
+    "fastapi==0.162.0",
+    "uvicorn[standard]==0.54.0",
+    "pyarrow==26.0.1",
+    "httpx==0.28.1",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.uv]
+# The harness runs from the repo root (python -m judgebias.cli); nothing is built or installed.
+package = false
