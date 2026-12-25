@@ -55,6 +55,13 @@ DB = ROOT / "runs" / "judgebias.db"
 PAGE = Path(__file__).with_suffix(".html")
 
 MODEL_LABELS = {
+    "claude-haiku-5-5": ("Claude Haiku 5.5", "Anthropic"),
+    "gpt-4.1-mini": ("GPT-4.1 mini", "OpenAI"),
+    "google--gemma-4-26b-a4b-it": ("Gemma 4 26B", "Google"),
+    "qwen/qwen3.5-9b": ("Qwen3.5 9B", "Alibaba"),
+    "qwen3:8b": ("Qwen3 8B", "Alibaba"),
+    "llama3.1:8b": ("Llama 3.1 8B", "Meta"),
+    "deepseek-r1:7b": ("DeepSeek R1 Distill 7B", "DeepSeek, distilled into Qwen 7B"),
     "granite4.2:8b": ("Granite 4.2 8B", "IBM, 8.8B"),
     "lfm2.5:8b": ("LFM 2.5 8B", "Liquid AI, 8.5B MoE (1B active)"),
     "ministral-3:latest": ("Ministral 3 8B", "Mistral AI, 8.9B"),
@@ -791,6 +798,12 @@ class Explainer:
         job.update(status="error", error=msg)
 
 
+def page_with(data: dict) -> str:
+    """The page with its data inside. "</" is escaped so no string in the data can close the script tag."""
+    payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
+    return PAGE.read_text().replace("/*__DATA__*/", "window.__DATA__ = " + payload + ";")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8811)
@@ -801,7 +814,7 @@ def main() -> None:
     print("reading", DB, flush=True)
     data = build(ids)
     if a.export:
-        html = PAGE.read_text().replace("/*__DATA__*/", "window.__DATA__ = " + json.dumps(data, separators=(",", ":")) + ";")
+        html = page_with(data)
         Path(a.export).write_text(html)
         print(f"wrote {a.export} ({len(html) / 1e6:.1f} MB)")
         return

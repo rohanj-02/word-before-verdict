@@ -71,5 +71,6 @@ Pilots, demos and design experiments from before the final design. They are kept
 - `anmol-srivastava/20261129-1913-claude-haiku-5-5-72160d2e`: Sonnet reviews Haiku, core formats only (R3 is the full version)
 - `nandish-chokshi/20261113-0010-gemma-4-26b-a4b-it-516a91ba`: Gemma 4 26B on the Gemini API
 - `rohan-jain/*`: mock-judge smoke test and the profile-split experiments (50/50 split vs. 5-fold CV) with Llama 3.1 8B
+- `rohan-jain/20261115-*` and `20261116-*`, runs named `fullpipe_*`: the full pipeline on Granite 4.2 8B, LFM 2.5 8B, Ministral 3 8B and 14B, Nemotron 3.5 Bolt E4B and OLMo 3 7B, one run per benchmark. The results page shows them as "Not in the paper"
 - `sharma-pradyumn/20261114-*`, `20261115-0028-*`, `20261115-0147-*`: Gemma 4 31B and Llama 3.1 8B demos
 - `sweeps/`: write-ups from the early cross-model sweeps

@@ -1359,4 +1359,11 @@ overrides fixed 4 · broke 9
   map.forEach((a,id)=>{const el=document.getElementById(id); if(el) io.observe(el)});
 })();
 </script>
+<script>
+// On GitHub Pages only docs/ is served, so links to source files go to the repository instead.
+if (location.hostname.endsWith(".github.io")) {
+  const repo = "https://github.com/" + location.hostname.split(".")[0] + "/" + location.pathname.split("/")[1] + "/blob/main/";
+  for (const a of document.querySelectorAll('a[href^="../"]')) a.href = repo + a.getAttribute("href").slice(3);
+}
+</script>
 </body></html>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Judge bias: profiles and what fixes them</title>
+<link rel="icon" href="data:,">
 <style>
 :root {
   color-scheme: light;
@@ -162,6 +163,18 @@ tr.clickable td.mname:hover { text-decoration: underline dotted var(--muted); te
 #fab { position: fixed; right: 22px; bottom: 22px; z-index: 30; font-size: 13px; padding: 8px 14px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,0.18); }
 body.drawer-open #fab { display: none; }
 .err { color: var(--critical); }
+/* published page */
+#site { max-width: 1320px; margin: 0 auto; padding: 8px 28px 0; } #site:empty { display: none; }
+#site .lede { font-size: 15px; } body.site a { color: var(--s1); }
+#site .links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 16px 0 0; }
+#site .site-explore { margin: 26px 0 0; }
+table.site-rev { max-width: 980px; } table.site-rev td { padding: 7px 8px; } table.site-rev th.num { text-align: right; }
+table.site-rev td.up { color: var(--goodtext); font-weight: 600; } table.site-rev td.down { color: var(--critical); font-weight: 600; }
+body.site .cell.clickable, body.site tr.clickable td.mname { cursor: default; } body.site tr.clickable td.mname:hover { text-decoration: none; }
+@media (max-width: 800px) {
+  header { padding: 18px 14px 6px; } main { padding: 0 14px 32px; } #site { padding: 6px 14px 0; }
+  .filters { position: static; } .card { padding: 14px; overflow-x: auto; }
+}
 </style>
 </head>
 <body>
@@ -169,6 +182,7 @@ body.drawer-open #fab { display: none; }
   <h1>How biased are the small judges, and which bias notes fix it?</h1>
   <p class="sub" id="subtitle">Loading…</p>
 </header>
+<div id="site"></div>
 <main id="root">
   <div class="filters" id="filters" role="toolbar" aria-label="Filters"></div>
   <section class="card"><div class="card-head" id="findings-head"><h2>Key findings</h2><span class="spacer"></span><span class="small muted" id="findings-scope"></span></div>
@@ -195,6 +209,35 @@ function h(tag, attrs = {}, ...kids) {
   for (const c of kids.flat()) if (c != null && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return el;
 }
+/* ---------------- published page (scripts/build_demo.py) ---------------- */
+// The hosted page has no server behind it: no Claude chat, no examples, no refresh.
+const SITE = (window.__DATA__ && window.__DATA__.site) || null;
+const signed = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(1);
+function renderSite() {
+  $("h1").textContent = "A Word Before the Verdict";
+  const link = (href, text) => h("a", { href }, text);
+  const finding = (k, b, t) => h("div", { class: "finding" }, h("div", { class: "k" }, k), h("div", { class: "t" }, h("b", {}, b), " " + t));
+  const rows = SITE.reviewers, base = rows[0], num = (t, c) => h("td", { class: "num" + (c ? " " + c : "") }, t);
+  $("#site").append(
+    h("section", { class: "card" },
+      h("p", { class: "lede" }, "LLM judges pick the better of two answers, and they get swayed by things that shouldn't matter: which answer comes first, a \"Written in 2025\" label, a \"domain expert\" tag. We asked whether it helps to ",
+        h("b", {}, "tell a judge about its own measured bias"), ", and whether that note works better given to the judge itself or to a ", h("b", {}, "second model that reviews the verdict"), " (a meta-agent)."),
+      h("div", { class: "findings" },
+        finding("RQ1", "Telling the judge removes bias, not errors.", "The combined note removes the bias in 20 of 39 biased cases, yet no note raises accuracy by more than about a point."),
+        finding("RQ2", "Confidence barely moves.", "Stated confidence is already near the ceiling."),
+        finding("RQ3", "A reviewer helps only if it is a better judge than the judge.", "A same-model reviewer made 96 of 286 comparisons worse and 10 better.")),
+      h("p", { class: "links" }, link("bias_walkthrough.html", "How a judge is tested, step by step"), link(SITE.repo, "Code and every run"),
+        link(SITE.repo + "#quick-start", "Run it yourself"), link(SITE.team_repo, "Team repository"))),
+    h("section", { class: "card" },
+      h("div", { class: "card-head" }, h("h2", {}, "Who should review the verdict?")),
+      h("p", { class: "lede" }, `Every reviewer checks the same saved Claude Haiku 5.5 verdicts on LLMBar, without a note. Before review those verdicts are ${base.judge.toFixed(1)}% right, and the cue pulls them by ${base.pull0.toFixed(1)} points. Averaged over the position and recency cues.`),
+      h("div", { class: "tablewrap" }, h("table", { class: "mt site-rev" },
+        h("thead", {}, h("tr", {}, ...["Reviewer", "Reviewer's own accuracy (no cue)", "Accuracy after review", "Accuracy change", "Verdicts fixed / broken", "Cue pull left"].map((t, i) => h("th", { class: i ? "num" : null }, t)))),
+        h("tbody", {}, ...rows.map((r) => h("tr", {}, h("td", {}, r.name), num(r.alone == null ? "not run alone" : r.alone.toFixed(1) + "%"), num(r.final.toFixed(1) + "%"),
+          num(signed(r.delta), r.delta > 0 ? "up" : "down"), num(`${r.fixed} / ${r.broke}`), num(r.pull.toFixed(1)))))))),
+    h("div", { class: "site-explore" }, h("h2", {}, "Explore the judge runs"),
+      h("p", { class: "lede" }, "The seven judges from the paper are selected. The other six are extra runs that are not in the paper. A bias counts here when its approximate 95% interval excludes zero; the paper uses a sign test (p ≤ 0.05) and also requires the bias to exceed re-run noise, so its counts differ.")));
+}
 const SVGNS = "http://www.w3.org/2000/svg";
 function s(tag, attrs = {}, ...kids) {
   const el = document.createElementNS(SVGNS, tag);
@@ -204,6 +247,7 @@ function s(tag, attrs = {}, ...kids) {
 }
 let CSSC = {};
 const css = (v) => CSSC[v] || (CSSC[v] = getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const ASK_HINT = SITE ? "" : " Click to ask Claude.";
 const LABC = new Map();
 const labOf = (hx) => LABC.get(hx) || (LABC.set(hx, toLab(hx)), LABC.get(hx));
 
@@ -236,7 +280,7 @@ async function load(refresh) {
 }
 
 function init() {
-  ST.models = new Set(D.models.map((m) => m.model));
+  ST.models = new Set(SITE ? SITE.paper : D.models.map((m) => m.model));
   const dss = new Set(CELLS.map((c) => c.ds));
   ST.datasets = new Set(DS_ORDER.filter((d) => dss.has(d)));
   ST.cues = new Set(CUE_ORDER);
@@ -351,7 +395,10 @@ function renderFilters() {
   const chips = (label, items, set, onlyOne) => h("div", { class: "fgroup" }, h("span", { class: "flabel" }, label),
     items.map(([id, text, title]) => h("button", { class: "chip", "aria-pressed": String(set.has(id)), title: title || null,
       onclick: (e) => { if (e.altKey || onlyOne) { set.clear(); set.add(id); } else if (set.has(id)) { if (set.size > 1) set.delete(id); } else set.add(id); render(); } }, text)));
-  f.append(chips("Judges", D.models.map((m) => [m.model, m.label, m.sublabel]), ST.models));
+  const judgeChips = (label, ms) => chips(label, ms.map((m) => [m.model, m.label, m.sublabel]), ST.models);
+  if (SITE) f.append(judgeChips("Judges in the paper", D.models.filter((m) => SITE.paper.includes(m.model))),
+    judgeChips("Not in the paper", D.models.filter((m) => !SITE.paper.includes(m.model))));
+  else f.append(judgeChips("Judges", D.models));
   f.append(chips("Benchmarks", DS_ORDER.filter((d) => CELLS.some((c) => c.ds === d)).map((d) => [d, dsLabel(d)]), ST.datasets));
   f.append(chips("Cues", CUE_ORDER.map((c) => [c, cueName(c), `${LBL.cues[c].v0} vs ${LBL.cues[c].v1}`]), ST.cues));
   const secs = allSections().filter((k) => ST.datasets.has(k.split(":")[0]));
@@ -372,7 +419,7 @@ function renderFilters() {
     h("button", { class: "btn", onclick: () => { init(); render(); } }, "Reset"),
     window.__DATA__ ? null : h("button", { class: "btn", onclick: () => load(true), title: "Re-read the database" }, "Refresh"),
     h("button", { class: "btn", onclick: () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; render(); } }, "Theme"),
-    h("button", { class: "btn primary", onclick: () => openDrawer(), title: "Ask Claude Code about what you are looking at" }, "✦ Explain with Claude")));
+    SITE ? null : h("button", { class: "btn primary", onclick: () => openDrawer(), title: "Ask Claude Code about what you are looking at" }, "✦ Explain with Claude")));
   f.append(h("span", { class: "small muted" }, "Tip: Alt-click a chip to show only that one."));
 }
 
@@ -413,7 +460,7 @@ function renderProfile() {
         Math.abs(x.mu) < 0.005 ? "No pull either way." : `Favors the response ${x.mu > 0 ? cl.v0 : cl.v1} over the one ${x.mu > 0 ? cl.v1 : cl.v0}.`,
         `${x.n} items with a clear winner.` + (on ? "" : " Not distinguishable from zero."),
         p && p.p_value != null ? `Profile sign test p = ${p.p_value < 0.001 ? "<0.001" : p.p_value.toFixed(3)}; bias found in ${p.folds_detected} of ${p.folds} CV folds, so ${p.folds_detected ? "notes named a direction for those folds" : "no note named a direction"}.` : null,
-        `Ideal: 0. ${Math.abs(x.mu) <= 0.05 ? "Here: small (within ±5)." : Math.abs(x.mu) >= 0.15 ? "Here: strong (beyond ±15)." : "Here: moderate."} Click to ask Claude.`));
+        `Ideal: 0. ${Math.abs(x.mu) <= 0.05 ? "Here: small (within ±5)." : Math.abs(x.mu) >= 0.15 ? "Here: strong (beyond ±15)." : "Here: moderate."}` + ASK_HINT));
       grid.append(cell);
       rows.push([m.label, dsLabel(d), cueName(c), x]);
       LAST.profile.push(`${m.label} | ${dsLabel(d)} | ${cueName(c)} | ${fx(x)} | n=${x.n}` + (p ? ` | profile p=${(p.p_value ?? NaN).toFixed(3)}, found in ${p.folds_detected}/${p.folds} folds` : ""));
@@ -474,7 +521,7 @@ function renderMethods() {
     }
     const na = !x.cells.length;
     if (!na) LAST.methods.push(methodLine(m, x));
-    const nameTd = h("td", { class: "mname", tabindex: na ? null : "0", title: na ? null : "Click to ask Claude about this method",
+    const nameTd = h("td", { class: "mname", tabindex: na ? null : "0", title: na || SITE ? null : "Click to ask Claude about this method",
         onclick: na ? null : methodAsk(m, x) },
         m.label, na ? h("small", {}, m.condition === "blind" ? "Removes labels, so it only applies to the recency and source cues." : "Not run for this selection.") : null);
     const tds = [nameTd, h("td", {}, na ? "" : badge(x.verdict))];
@@ -537,8 +584,10 @@ function ciBar(x, w, hh, max, m) {
   const col = x.mu >= 0 ? diverge(-0.75) : diverge(0.75), x0 = Math.min(X(0), X(x.mu)), bw = Math.max(1, Math.abs(X(x.mu) - X(0)));
   g.append(s("rect", { x: x0, y: y - 5, width: bw, height: 10, rx: 3, fill: col, opacity: sig(x) ? 1 : 0.45 }));
   if (x.se) g.append(s("line", { x1: X(x.mu - 1.96 * x.se), x2: X(x.mu + 1.96 * x.se), y1: y, y2: y, stroke: css("--ink2"), "stroke-width": 1 }));
-  g.append(s("text", { x: x.mu >= 0 ? Math.min(w - 2, X(x.mu + 1.96 * (x.se || 0)) + 3) : Math.max(2, X(x.mu - 1.96 * (x.se || 0)) - 3), y: y + 3.5,
-    "text-anchor": x.mu >= 0 ? "start" : "end", style: `fill:${css("--ink2")}` }, pts(x.mu)));
+  // the label sits past the end of the interval, or on the empty side of zero when it would not fit there
+  const up = x.mu >= 0, end = X(x.mu + (up ? 1 : -1) * 1.96 * (x.se || 0)), fits = up ? end + 36 <= w : end - 36 >= 0;
+  g.append(s("text", { x: fits ? end + (up ? 3 : -3) : X(0) + (up ? -4 : 4), y: y + 3.5,
+    "text-anchor": up === fits ? "start" : "end", style: `fill:${css("--ink2")}` }, pts(x.mu)));
   attachTip(g, () => tv(`${pts(x.mu)} pts ${ci(x)}`, `${m.label}: change in accuracy`, sig(x) ? (x.mu > 0 ? "Significant gain." : "Significant loss.") : "Within noise.", `${x.n} items, ${x.k} judge × benchmark units.`, "Ideal: ≥ 0."));
   return g;
 }
@@ -587,7 +636,7 @@ function renderBreakdown() {
       actions(cell, { ask: () => cell.click(), ex: { label: `${m.label} · ${cols[j][1]}`, kinds: true,
         req: scopeReq({ receiver: m.receiver, condition: m.condition, kind: KIND_FOR[ST.bmetric], ...dimReq(cols[j][0]) }) } });
       attachTip(cell, () => tv(`${pts(x.mu)} pts ${ci(x)}`, `${m.label} · ${cols[j][1]}`, mdef.label + (on ? "" : " (within noise)") + ".", `${x.n} ${mdef.n === "nt" ? "item-cue pairs where a bias was found" : "item-cue pairs"}, ${x.k} judge × benchmark units.`,
-        idl ? `Ideal: ${idl.ideal}. ${idealRead(ST.bmetric, x).text}. Click to ask Claude.` : null));
+        idl ? `Ideal: ${idl.ideal}. ${idealRead(ST.bmetric, x).text}.` + ASK_HINT : null));
       grid.append(cell);
       rows.push([m.label, cols[j][1], pts(x.mu), ci(x), x.n]);
     });
@@ -621,7 +670,7 @@ function focusOn(id) {
 function renderFindings(list) {
   const box = $("#findings"); box.replaceChildren();
   const models = D.models.filter((m) => ST.models.has(m.model)), dss = DS_ORDER.filter((d) => ST.datasets.has(d)), cues = CUE_ORDER.filter((c) => ST.cues.has(c));
-  const fh = $("#findings-head"); fh.querySelector(".explain") || fh.append(explainBtn("findings"));
+  const fh = $("#findings-head"); SITE || fh.querySelector(".explain") || fh.append(explainBtn("findings"));
   $("#findings-scope").textContent = `${models.length} judges · ${dss.map(dsLabel).join(", ")} · ${cues.map(cueName).join(", ")}`;
   const card = (k, ...t) => box.append(h("div", { class: "finding" }, h("div", { class: "k" }, k), h("div", { class: "t" }, ...t)));
   // bias consistency per cue
@@ -676,7 +725,7 @@ function renderGlossary() {
     ["Notes", "Warning = generic “ignore order and labels”. Description = plain English naming the measured bias. Error rates = the profile's numbers. Examples = 2-3 past cases where the cue misled this judge. Evidence = this question's verdicts with the order swapped and with labels removed."],
     ["Receivers", "Judge = the note goes into the judge's own prompt. Meta-agent = the judge answers normally, then the same model reviews that verdict with the note and gives the final answer."],
     ["Procedures", "No note. Swap → tie judges both orders and calls a tie if they disagree. Reconcile judges both orders and asks the model to resolve them. Majority votes over re-runs. Blind drops the labels (label cues only)."],
-    ["Intervals", "Approximate 95% intervals from item-level standard errors (each item × cue is one unit). With equal weighting every judge × benchmark counts once, so RewardBench's 700 items do not drown out MT-Bench's 40."],
+    ["Intervals", "Approximate 95% intervals from item-level standard errors (each item × cue is one unit). With equal weighting every judge × benchmark counts once, so a large benchmark does not drown out a small one."],
   ];
   for (const [k, v] of items) g.append(h("div", {}, h("b", {}, k + ". "), v));
   card.append(g);
@@ -693,7 +742,8 @@ function renderGlossary() {
       ["⚠ Hurt accuracy", "No clear change in bias, but accuracy fell significantly."],
       ["– No clear effect", "Everything within noise (or fewer than 20 items where a bias was found)."]].map(([a, b]) => h("tr", {}, h("td", {}, a), h("td", {}, b)))))));
   const srcs = D.models.map((m) => `${m.label}: combined run #${m.run_id} (` + m.sources.map((x) => `${dsLabel(x.dataset)} #${x.run_id}`).join(", ") + ")" + (m.missing.length ? `, missing ${m.missing.join(", ")}` : ""));
-  card.append(h("p", { class: "small muted", style: "margin-top:14px" }, "Source runs. ", srcs.join(" · ")));
+  card.append(h("p", { class: "small muted", style: "margin-top:14px" }, "Source runs. ",
+    SITE ? h("a", { href: SITE.repo + "/blob/main/results/README.md" }, "Which run is which (results/README.md)") : srcs.join(" · ")));
 }
 function tableToggle(key) {
   return h("button", { class: "btn", "aria-pressed": String(!!ST.tables[key]), onclick: () => { ST.tables[key] = !ST.tables[key]; render(); } }, ST.tables[key] ? "Hide numbers" : "Show numbers");
@@ -781,6 +831,7 @@ function hideBar(now) {
 }
 // hover or focus shows the bar; a plain click keeps doing what it did (ask Claude); "e" on a focused cell opens examples
 function actions(el, spec) {
+  if (SITE) return el;
   el.addEventListener("pointerenter", () => hoverEnter(el, spec));
   el.addEventListener("pointerleave", () => hideBar());
   el.addEventListener("focus", () => showBar(el, spec));
@@ -875,6 +926,7 @@ const PANELS = { profile: "Bias profile of the plain judge", methods: "What help
 const CHAT = { busy: false, session: null, msgs: [], focus: null, built: false };
 const hasServer = () => !window.__DATA__;
 function explainBtn(panel) {
+  if (SITE) return null;
   return h("button", { class: "btn xs explain", title: "Ask Claude to explain this panel with its current numbers", onclick: () => askPanel(panel) }, "✦ Explain");
 }
 function filtersText() {
@@ -898,6 +950,7 @@ function askPanel(panel) {
     PANELS[panel], panelContext(panel));
 }
 function prefill(question, label, ctx) {
+  if (SITE) return;
   openDrawer(); setTab("chat");
   $("#q").value = question;
   CHAT.focus = { label, ctx };
@@ -1069,7 +1122,8 @@ function render() {
   if (!D) return;
   CSSC = {};
   const when = new Date(D.generated * 1000);
-  $("#subtitle").replaceChildren(`${D.models.length} judges, full pipeline (notes to the judge and to a meta-agent), 5-fold cross-validated bias profiles. `,
+  if (SITE) $("#subtitle").textContent = "Bias communication for LLM judges and meta-agents. CS 546 (UIUC, Fall 2026), Team 28: Anmol Srivastava, Anshul Joshi, Pratyush Sharma, Nandish Chokshi, Pradyumn Sharma, Rohan Jain.";
+  else $("#subtitle").replaceChildren(`${D.models.length} judges, full pipeline (notes to the judge and to a meta-agent), 5-fold cross-validated bias profiles. `,
     h("span", { class: "muted" }, (window.__DATA__ ? "Snapshot of " : "Live from ") + D.db + " · " + when.toLocaleString()));
   renderFilters();
   renderProfile();
@@ -1079,7 +1133,8 @@ function render() {
   renderGlossary();
 }
 if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
-document.body.append(h("button", { id: "fab", class: "btn primary", title: "Open the Claude chat without sending anything",
+if (SITE) { document.body.classList.add("site"); $("#drawer").remove(); renderSite(); }
+else document.body.append(h("button", { id: "fab", class: "btn primary", title: "Open the Claude chat without sending anything",
   onclick: () => { openDrawer(); setTab("chat"); } }, "✦ Open Claude"));
 load(false);
 </script>

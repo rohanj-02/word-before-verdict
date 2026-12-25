@@ -2,12 +2,17 @@
 
 **Bias communication for LLM judges and meta-agents.** CS 546 (UIUC, Fall 2026), Team 28.
 
+**[Open the interactive results](https://rohanj-02.github.io/word-before-verdict/)** · [How a judge is tested, step by step](https://rohanj-02.github.io/word-before-verdict/bias_walkthrough.html)
+
+[![The results page: the three findings and the table of reviewers of Claude Haiku 5.5](docs/demo.png)](https://rohanj-02.github.io/word-before-verdict/)
+
 LLM judges pick the better of two answers, and they get swayed by things that shouldn't matter: which answer comes first, a "Written in 2025" label, a "domain expert" tag. We asked whether it helps to **tell a judge about its own measured bias**, and whether that note works better given to the judge itself or to a **second model that reviews the verdict** (a meta-agent).
 
 This repo holds the test harness and every run we made, with its exact prompts, replies and scores.
 
 | You want to... | Go to |
 |---|---|
+| Explore the results in the browser | [Interactive results](https://rohanj-02.github.io/word-before-verdict/) |
 | See the findings in one screen | [Findings](#findings) below |
 | Look up which run is which | [`results/README.md`](results/README.md) |
 | Run the harness yourself | [Quick start](#quick-start) |
@@ -43,7 +48,7 @@ This repo holds the test harness and every run we made, with its exact prompts, 
 Needs Python 3.10+ on macOS or Linux.
 
 ```bash
-git clone https://github.com/anmolsri150/word-before-verdict.git
+git clone https://github.com/rohanj-02/word-before-verdict.git
 cd word-before-verdict
 ./setup.sh      # virtualenv, dependencies, MT-Bench download, test suite
 ./run.sh        # web app at http://127.0.0.1:8000
@@ -92,8 +97,9 @@ judgebias/                 the harness
 results/<author>/<run>/    every shared run: config, metrics, verdicts, exact prompts and replies
 data/                      bundled and processed benchmarks
 configs/                   example run configs
-scripts/                   data preparation, model checks, serving open models locally
-docs/                      harness reference, running on a GPU
+scripts/                   data preparation, model checks, serving open models locally, bias dashboard,
+                           build_demo.py (builds the results page)
+docs/                      harness reference, running on a GPU, the published results page (index.html)
 tests/                     pytest suite
 ```
 
@@ -109,6 +115,8 @@ More in [`docs/HARNESS.md`](docs/HARNESS.md#known-limitations).
 ## Team
 
 Anmol Srivastava, Anshul Joshi, Pratyush Sharma, Nandish Chokshi, Pradyumn Sharma, Rohan Jain.
+
+This is Rohan's copy of the team repository, [anmolsri150/word-before-verdict](https://github.com/anmolsri150/word-before-verdict), with the bias dashboard and extra model runs merged in.
 
 ## Data and licenses
 
