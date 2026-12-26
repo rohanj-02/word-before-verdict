@@ -114,7 +114,7 @@ tests/                     pytest suite
 
 ## Team & Data
 
-Anmol Srivastava, Anshul Joshi, Pratyush Sharma, Nandish Chokshi, Pradyumn Sharma, and Rohan Jain. This is Rohan's copy of [anmolsri150/word-before-verdict](https://github.com/anmolsri150/word-before-verdict) with the bias dashboard and additional model runs merged in.
+Original Repo: [anmolsri150/word-before-verdict](https://github.com/anmolsri150/word-before-verdict)
 
 - **LLMBar** (MIT, Zeng et al. 2024): bundled in `data/raw/llmbar`
 - **MT-Bench** human judgments (CC-BY-4.0, Zheng et al. 2023): downloaded by `setup.sh`
